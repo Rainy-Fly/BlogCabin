@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} - 私密博客{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-lg-8">
+        <div class="mb-4">
+            <a href="{{ url_for('blog.posts') }}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-2"></i>返回博客
+            </a>
+        </div>
+
+        <article class="card mb-4">
+            <div class="card-body p-5">
+                <h1 class="card-title fw-bold mb-4">{{ post.title }}</h1>
+                <div class="text-muted mb-4 d-flex align-items-center flex-wrap">
+                    {% if post.author %}
+                        <a href="{{ url_for('user.public_profile', user_id=post.author.id) }}" class="text-decoration-none text-muted d-flex align-items-center">
+                            <img src="{{ post.author.get_avatar_url() }}" 
+                                 alt="头像" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                            <span>作者：{{ post.author.username }}</span>
+                        </a>
+                    {% else %}
+                        <span class="d-flex align-items-center">
+                            <img src="/static/images/default-avatar.png" 
+                                 alt="头像" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                            <span>作者：用户已注销</span>
+                        </span>
+                    {% endif %}
+                    <span class="mx-3">|</span>
+                    <span><i class="bi bi-calendar3 me-2"></i>发布时间：{{ post.create_time.strftime('%Y年%m月%d日 %H:%M') }}</span>
+                </div>
+                <hr class="mb-4">
+                <div class="post-content">
+                    {{ html_content | safe }}
+                </div>
+            </div>
+        </article>
+
+        {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == post.author_id) %}
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-gear me-2"></i>文章管理</h5>
+                <div class="mt-3">
+                    <a href="{{ url_for('admin.edit_post', post_id=post.id) }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-pencil me-2"></i>编辑文章
+                    </a>
+                    <form action="{{ url_for('admin.delete_post', post_id=post.id) }}" method="POST" class="d-inline ms-2" onsubmit="return confirm('确定要删除这篇文章吗？此操作不可撤销。');">
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="bi bi-trash me-2"></i>删除文章
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-4">
+                    <i class="bi bi-chat-dots me-2"></i>评论
+                    <span class="badge bg-primary ms-2">{{ comments | length }}</span>
+                </h4>
+
+                {% if current_user.is_authenticated %}
+                <form method="POST" action="{{ url_for('blog.post_detail', post_id=post.id) }}" class="mb-4">
+                    <div class="mb-3">
+                        <label for="content" class="form-label">发表评论</label>
+                        <textarea class="form-control" id="content" name="content" rows="3" placeholder="写下你的评论..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>发表评论
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    请<a href="{{ url_for('auth.login') }}" class="alert-link">登录</a>后发表评论
+                </div>
+                {% endif %}
+
+                <hr class="my-4">
+
+                {% if comments %}
+                    {% for comment in comments %}
+                    <div class="comment-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="d-flex align-items-center">
+                                <a href="{{ url_for('user.public_profile', user_id=comment.author.id) }}" class="text-decoration-none">
+                                    <img src="{{ comment.author.get_avatar_url() }}" 
+                                         alt="头像" class="rounded-circle me-2" style="width: 28px; height: 28px; object-fit: cover;">
+                                </a>
+                                <a href="{{ url_for('user.public_profile', user_id=comment.author.id) }}" class="text-decoration-none text-dark">
+                                    <span class="comment-author fw-bold">
+                                        {{ comment.author.username }}
+                                    </span>
+                                </a>
+                                <span class="comment-time ms-2 text-muted">
+                                    {{ comment.create_time.strftime('%Y-%m-%d %H:%M') }}
+                                </span>
+                            </div>
+                        </div>
+                        <p class="mt-2 mb-0 ms-5">{{ comment.content }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-chat-square-text display-4"></i>
+                        <p class="mt-2">暂无评论，快来抢沙发吧！</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

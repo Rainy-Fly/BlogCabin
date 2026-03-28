@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block title %}{{ forum.title }} - 论坛 - 私密博客{% endblock %}
+
+{% block extra_css %}
+<style>
+.forum-detail-page {
+    height: calc(100vh - 70px);
+    display: flex;
+    flex-direction: column;
+    background: #f5f5f5;
+}
+
+.forum-header {
+    background: white;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.forum-header-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.back-btn {
+    color: #667eea;
+    text-decoration: none;
+    font-size: 1.25rem;
+    padding: 0.5rem;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+
+.back-btn:hover {
+    background: #f0f0f0;
+    color: #667eea;
+}
+
+.forum-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.forum-subtitle {
+    font-size: 0.8rem;
+    color: #999;
+}
+
+.chat-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    background: #f5f5f5;
+}
+
+.message-wrapper {
+    display: flex;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message-wrapper.own {
+    justify-content: flex-end;
+}
+
+.message-wrapper.other {
+    justify-content: flex-start;
+}
+
+.message-content {
+    display: flex;
+    align-items: flex-end;
+    max-width: 70%;
+    gap: 0.5rem;
+}
+
+.message-wrapper.own .message-content {
+    flex-direction: row-reverse;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.message-bubble {
+    background: white;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    word-wrap: break-word;
+}
+
+.message-wrapper.own .message-bubble {
+    background: #95ec69;
+    color: #000;
+}
+
+.message-wrapper.other .message-bubble {
+    background: white;
+    color: #000;
+}
+
+.message-author {
+    font-size: 0.75rem;
+    color: #999;
+    margin-bottom: 0.25rem;
+}
+
+.message-text {
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.message-time {
+    font-size: 0.7rem;
+    color: #999;
+    margin-top: 0.25rem;
+    text-align: right;
+}
+
+.message-wrapper.own .message-time {
+    color: #5a9e4a;
+}
+
+.input-container {
+    background: white;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.message-input {
+    flex: 1;
+    border: none;
+    background: #f5f5f5;
+    padding: 0.75rem 1rem;
+    border-radius: 20px;
+    outline: none;
+    font-size: 0.95rem;
+}
+
+.message-input:focus {
+    background: #ebebeb;
+}
+
+.send-btn {
+    background: #07c160;
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.send-btn:hover {
+    background: #06ad56;
+}
+
+.send-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.date-divider {
+    text-align: center;
+    margin: 1.5rem 0;
+    position: relative;
+}
+
+.date-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 20%;
+    right: 20%;
+    height: 1px;
+    background: #ddd;
+}
+
+.date-divider span {
+    background: #f5f5f5;
+    padding: 0 1rem;
+    color: #999;
+    font-size: 0.8rem;
+    position: relative;
+}
+
+.empty-chat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #999;
+}
+
+.empty-chat i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    color: #ddd;
+}
+
+.login-tip {
+    text-align: center;
+    padding: 1rem;
+    background: #fff3cd;
+    border-top: 1px solid #e0e0e0;
+}
+
+.forum-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.delete-btn {
+    color: #dc3545;
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.delete-btn:hover {
+    background: #ffebee;
+    border-radius: 50%;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="forum-detail-page">
+    <div class="forum-header">
+        <div class="forum-header-info">
+            <a href="{{ url_for('forum.forum_list') }}" class="back-btn">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h5 class="forum-title">{{ forum.title }}</h5>
+                <div class="forum-subtitle">{{ forum.get_message_count() }} 条消息</div>
+            </div>
+        </div>
+        <div class="forum-actions">
+            {% if current_user.is_authenticated and (current_user.is_admin or forum.created_by == current_user.id) %}
+                <form action="{{ url_for('forum.delete_forum', forum_id=forum.id) }}" method="POST" 
+                      onsubmit="return confirm('确定要删除这个论坛吗？所有消息也将被删除。');">
+                    <button type="submit" class="delete-btn" title="删除论坛">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+        {% if messages %}
+            {% set current_date = None %}
+            {% for message in messages %}
+                {% set msg_date = message.created_at.strftime('%Y-%m-%d') %}
+                {% if msg_date != current_date %}
+                    {% set current_date = msg_date %}
+                    <div class="date-divider">
+                        <span>{{ message.created_at.strftime('%Y年%m月%d日') }}</span>
+                    </div>
+                {% endif %}
+                
+                <div class="message-wrapper {% if current_user.is_authenticated and message.user_id == current_user.id %}own{% else %}other{% endif %}">
+                    <div class="message-content">
+                        <img src="{{ message.author.get_avatar_url() }}" alt="{{ message.author.username }}" class="avatar">
+                        <div class="message-bubble">
+                            {% if not (current_user.is_authenticated and message.user_id == current_user.id) %}
+                                <div class="message-author">{{ message.author.username }}</div>
+                            {% endif %}
+                            <div class="message-text">{{ message.content }}</div>
+                            <div class="message-time">{{ message.created_at.strftime('%H:%M') }}</div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-chat">
+                <i class="bi bi-chat-dots"></i>
+                <p>还没有消息，来说点什么吧~</p>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if current_user.is_authenticated %}
+        <form action="{{ url_for('forum.send_message', forum_id=forum.id) }}" method="POST" class="input-container">
+            <input type="text" name="content" class="message-input" 
+                   placeholder="输入消息..." required maxlength="1000"
+                   autocomplete="off">
+            <button type="submit" class="send-btn">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    {% else %}
+        <div class="login-tip">
+            <i class="bi bi-info-circle me-2"></i>
+            请<a href="{{ url_for('auth.login') }}?next={{ request.path }}">登录</a>后参与讨论
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 滚动到底部
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatContainer = document.getElementById('chatContainer');
+        if (chatContainer) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    });
+</script>
+{% endblock %}

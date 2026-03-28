@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}邀请码管理 - 私密博客{% endblock %}
+
+{% block content %}
+<div class="row fade-in">
+    <div class="col-12">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('blog.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">邀请码管理</li>
+            </ol>
+        </nav>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="card-title fw-bold mb-0">
+                        <i class="bi bi-key me-2"></i>邀请码管理
+                    </h2>
+                    <div class="dropdown">
+                        <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-plus-circle me-2"></i>生成邀请码
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('admin.generate_invite', count=1) }}">生成 1 个</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.generate_invite', count=5) }}">生成 5 个</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.generate_invite', count=10) }}">生成 10 个</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.generate_invite', count=20) }}">生成 20 个</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                {% set unused_count = invites | selectattr('used', 'equalto', false) | list | length %}
+                {% set used_count = invites | selectattr('used', 'equalto', true) | list | length %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-primary fw-bold">{{ invites | length }}</h3>
+                                <p class="text-muted mb-0">总邀请码数</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-success fw-bold">{{ unused_count }}</h3>
+                                <p class="text-muted mb-0">未使用</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-secondary fw-bold">{{ used_count }}</h3>
+                                <p class="text-muted mb-0">已使用</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if invites %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>邀请码</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>使用者</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invite in invites %}
+                            <tr>
+                                <td>
+                                    <code class="invite-code fs-5">{{ invite.code }}</code>
+                                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="copyCode('{{ invite.code }}')">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </td>
+                                <td>
+                                    {% if invite.used %}
+                                        <span class="badge bg-secondary">已使用</span>
+                                    {% else %}
+                                        <span class="badge bg-success">未使用</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ invite.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if invite.used_by_user %}
+                                        <i class="bi bi-person me-1"></i>{{ invite.used_by_user.username }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form action="{{ url_for('admin.delete_invite', invite_id=invite.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除这个邀请码吗？');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-key"></i>
+                    <h3>暂无邀请码</h3>
+                    <p>点击上方按钮生成邀请码</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <a href="{{ url_for('blog.index') }}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-2"></i>返回首页
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyCode(code) {
+    navigator.clipboard.writeText(code).then(function() {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed';
+        alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+        alertDiv.innerHTML = `
+            邀请码已复制到剪贴板
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 2000);
+    }).catch(function(err) {
+        alert('复制失败，请手动复制');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}论坛 - 私密博客{% endblock %}
+
+{% block extra_css %}
+<style>
+.forum-page {
+    min-height: calc(100vh - 200px);
+    padding: 2rem 0;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.page-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+}
+
+.page-subtitle {
+    color: #6c757d;
+    font-size: 1.1rem;
+}
+
+.forum-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 1px solid #e9ecef;
+}
+
+.forum-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+}
+
+.forum-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.forum-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+}
+
+.forum-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.forum-meta img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.forum-description {
+    color: #6c757d;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.forum-stats {
+    display: flex;
+    gap: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e9ecef;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.stat-item i {
+    color: #667eea;
+}
+
+.create-forum-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 50px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.create-forum-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    color: #dee2e6;
+}
+
+.modal-content {
+    border-radius: 16px;
+    border: none;
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 16px 16px 0 0;
+}
+
+.modal-header .btn-close {
+    filter: invert(1);
+}
+
+.forum-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.forum-link:hover {
+    color: inherit;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="forum-page fade-in">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="bi bi-chat-square-text me-3"></i>论坛
+            </h1>
+            <p class="page-subtitle">加入讨论，分享你的想法</p>
+            {% if current_user.is_authenticated %}
+                <button class="create-forum-btn mt-3" data-bs-toggle="modal" data-bs-target="#createForumModal">
+                    <i class="bi bi-plus-circle me-2"></i>发起论坛
+                </button>
+            {% endif %}
+        </div>
+
+        <div class="row">
+            {% if forums %}
+                {% for forum in forums %}
+                    <div class="col-md-6 col-lg-4">
+                        <a href="{{ url_for('forum.forum_detail', forum_id=forum.id) }}" class="forum-link">
+                            <div class="forum-card">
+                                <div class="forum-header">
+                                    <h5 class="forum-title">{{ forum.title }}</h5>
+                                </div>
+                                {% if forum.description %}
+                                    <p class="forum-description">{{ forum.description }}</p>
+                                {% endif %}
+                                <div class="forum-meta mb-2">
+                                    <img src="{{ forum.creator.get_avatar_url() }}" alt="头像">
+                                    <span>{{ forum.creator.username }}</span>
+                                    <span>|</span>
+                                    <span>{{ forum.created_at.strftime('%Y-%m-%d') }}</span>
+                                </div>
+                                <div class="forum-stats">
+                                    <div class="stat-item">
+                                        <i class="bi bi-chat-dots"></i>
+                                        <span>{{ forum.get_message_count() }} 条消息</span>
+                                    </div>
+                                    {% set last_msg = forum.get_last_message() %}
+                                    {% if last_msg %}
+                                        <div class="stat-item">
+                                            <i class="bi bi-clock"></i>
+                                            <span>{{ last_msg.created_at.strftime('%m-%d %H:%M') }}</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <i class="bi bi-chat-square"></i>
+                        <h3>还没有论坛</h3>
+                        <p>成为第一个发起讨论的人吧！</p>
+                        {% if not current_user.is_authenticated %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-primary mt-3">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>登录发起论坛
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 创建论坛模态框 -->
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="createForumModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle me-2"></i>发起新论坛
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('forum.create_forum') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">论坛标题 *</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               placeholder="输入论坛标题..." required maxlength="100">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">论坛描述</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="3" placeholder="简单描述一下这个论坛的主题..." maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-2"></i>创建论坛
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }}的个人主页 - 私密博客{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-card {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.avatar-container {
+    position: relative;
+    display: inline-block;
+}
+
+.avatar-img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.avatar-upload-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: white;
+    border: 3px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.avatar-upload-btn:hover {
+    background: #0b5ed7;
+    transform: scale(1.1);
+}
+
+.signature-text {
+    color: #6c757d;
+    font-style: italic;
+    margin-top: 0.5rem;
+}
+
+.todo-section {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.todo-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 12px;
+    margin-bottom: 0.75rem;
+    transition: all 0.3s ease;
+    cursor: grab;
+}
+
+.todo-item:hover {
+    background: #e9ecef;
+    transform: translateX(5px);
+}
+
+.todo-item.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.todo-item.completed {
+    opacity: 0.6;
+}
+
+.todo-item.completed .todo-content {
+    text-decoration: line-through;
+    color: #6c757d;
+}
+
+.todo-checkbox {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #0d6efd;
+    margin-right: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.todo-checkbox.checked {
+    background: #0d6efd;
+    color: white;
+}
+
+.todo-content {
+    flex: 1;
+    font-size: 1rem;
+}
+
+.todo-actions {
+    display: flex;
+    gap: 0.5rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.todo-item:hover .todo-actions {
+    opacity: 1;
+}
+
+.todo-input-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.todo-input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: 2px solid #dee2e6;
+    border-radius: 12px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.todo-input:focus {
+    outline: none;
+    border-color: #0d6efd;
+}
+
+.drag-handle {
+    cursor: grab;
+    color: #adb5bd;
+    margin-right: 0.75rem;
+    padding: 0.25rem;
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+}
+
+.empty-todo {
+    text-align: center;
+    padding: 3rem;
+    color: #6c757d;
+}
+
+.empty-todo i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stats-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0.25rem;
+}
+
+.stats-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 左侧：个人信息 -->
+    <div class="col-lg-4">
+        <div class="profile-card text-center">
+            <div class="avatar-container mb-3">
+                <img src="{{ user.get_avatar_url() }}" alt="头像" class="avatar-img" id="userAvatar">
+                <label for="avatarInput" class="avatar-upload-btn" title="更换头像">
+                    <i class="bi bi-camera-fill"></i>
+                </label>
+                <form id="avatarForm" action="{{ url_for('user.upload_avatar') }}" method="POST" enctype="multipart/form-data" class="d-none">
+                    <input type="file" id="avatarInput" name="avatar" accept="image/*" onchange="document.getElementById('avatarForm').submit()">
+                </form>
+            </div>
+            
+            <h3 class="mb-2">{{ user.username }}</h3>
+            
+            {% if user.is_admin %}
+                <span class="badge bg-danger mb-2">管理员</span>
+            {% else %}
+                <span class="badge bg-primary mb-2">普通用户</span>
+            {% endif %}
+            
+            <p class="signature-text" id="signatureText">{{ user.signature or '这个人很懒，还没有设置签名~' }}</p>
+            
+            <button class="btn btn-outline-primary btn-sm mt-2" onclick="editSignature()">
+                <i class="bi bi-pencil me-1"></i>编辑签名
+            </button>
+            
+            <div id="signatureEditForm" class="mt-3 d-none">
+                <form action="{{ url_for('user.update_signature') }}" method="POST">
+                    <div class="input-group">
+                        <input type="text" name="signature" class="form-control" maxlength="200" 
+                               value="{{ user.signature or '' }}" placeholder="输入你的签名...">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="cancelEditSignature()">取消</button>
+                    </div>
+                </form>
+            </div>
+            
+            <hr class="my-4">
+            
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="stats-card">
+                        <div class="stats-number">{{ todos|selectattr('is_completed', 'false')|list|length }}</div>
+                        <div class="stats-label">待完成</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stats-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <div class="stats-number">{{ todos|selectattr('is_completed')|list|length }}</div>
+                        <div class="stats-label">已完成</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <small class="text-muted">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    注册时间：{{ user.created_at.strftime('%Y-%m-%d') }}
+                </small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧：待办清单 -->
+    <div class="col-lg-8">
+        <div class="todo-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0">
+                    <i class="bi bi-check2-square me-2"></i>我的待办清单
+                </h4>
+                <span class="text-muted">拖拽可排序</span>
+            </div>
+            
+            <!-- 添加待办输入框 -->
+            <div class="todo-input-group">
+                <input type="text" id="newTodoInput" class="todo-input" 
+                       placeholder="添加新的待办事项..." maxlength="200">
+                <button class="btn btn-primary" onclick="addTodo()">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+            
+            <!-- 待办列表 -->
+            <div id="todoList" class="todo-list">
+                {% if todos %}
+                    {% for todo in todos %}
+                        <div class="todo-item {% if todo.is_completed %}completed{% endif %}" 
+                             data-id="{{ todo.id }}" draggable="true">
+                            <div class="drag-handle">
+                                <i class="bi bi-grip-vertical"></i>
+                            </div>
+                            <div class="todo-checkbox {% if todo.is_completed %}checked{% endif %}" 
+                                 onclick="toggleTodo({{ todo.id }})">
+                                {% if todo.is_completed %}
+                                    <i class="bi bi-check"></i>
+                                {% endif %}
+                            </div>
+                            <div class="todo-content">{{ todo.content }}</div>
+                            <div class="todo-actions">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editTodo({{ todo.id }}, '{{ todo.content }}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteTodo({{ todo.id }})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-todo">
+                        <i class="bi bi-clipboard-check"></i>
+                        <h5>暂无待办事项</h5>
+                        <p>在上方输入框添加你的第一个待办吧！</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑待办模态框 -->
+<div class="modal fade" id="editTodoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑待办事项</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editTodoId">
+                <input type="text" id="editTodoContent" class="form-control" maxlength="200">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveEditTodo()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 编辑签名
+function editSignature() {
+    document.getElementById('signatureText').classList.add('d-none');
+    document.getElementById('signatureEditForm').classList.remove('d-none');
+}
+
+function cancelEditSignature() {
+    document.getElementById('signatureText').classList.remove('d-none');
+    document.getElementById('signatureEditForm').classList.add('d-none');
+}
+
+// 添加待办
+function addTodo() {
+    const input = document.getElementById('newTodoInput');
+    const content = input.value.trim();
+    
+    if (!content) {
+        alert('请输入待办事项内容');
+        return;
+    }
+    
+    fetch('{{ url_for("user.create_todo") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: content })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || '添加失败');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('添加失败，请重试');
+    });
+}
+
+// 回车添加待办
+document.getElementById('newTodoInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        addTodo();
+    }
+});
+
+// 切换完成状态
+function toggleTodo(todoId) {
+    fetch(`/api/todos/${todoId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || '操作失败');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('操作失败，请重试');
+    });
+}
+
+// 删除待办
+function deleteTodo(todoId) {
+    if (!confirm('确定要删除这个待办事项吗？')) {
+        return;
+    }
+    
+    fetch(`/api/todos/${todoId}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || '删除失败');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('删除失败，请重试');
+    });
+}
+
+// 编辑待办
+function editTodo(todoId, content) {
+    document.getElementById('editTodoId').value = todoId;
+    document.getElementById('editTodoContent').value = content;
+    new bootstrap.Modal(document.getElementById('editTodoModal')).show();
+}
+
+function saveEditTodo() {
+    const todoId = document.getElementById('editTodoId').value;
+    const content = document.getElementById('editTodoContent').value.trim();
+    
+    if (!content) {
+        alert('请输入待办事项内容');
+        return;
+    }
+    
+    fetch(`/api/todos/${todoId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: content })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || '更新失败');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('更新失败，请重试');
+    });
+}
+
+// 拖拽排序
+let draggedItem = null;
+
+const todoList = document.getElementById('todoList');
+
+if (todoList) {
+    todoList.addEventListener('dragstart', function(e) {
+        draggedItem = e.target.closest('.todo-item');
+        if (draggedItem) {
+            draggedItem.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+    });
+    
+    todoList.addEventListener('dragend', function(e) {
+        if (draggedItem) {
+            draggedItem.classList.remove('dragging');
+            draggedItem = null;
+            saveTodoOrder();
+        }
+    });
+    
+    todoList.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        const afterElement = getDragAfterElement(todoList, e.clientY);
+        if (draggedItem) {
+            if (afterElement == null) {
+                todoList.appendChild(draggedItem);
+            } else {
+                todoList.insertBefore(draggedItem, afterElement);
+            }
+        }
+    });
+}
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('.todo-item:not(.dragging)')];
+    
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function saveTodoOrder() {
+    const todoItems = document.querySelectorAll('.todo-item');
+    const todoIds = Array.from(todoItems).map(item => parseInt(item.dataset.id));
+    
+    if (todoIds.length === 0) return;
+    
+    fetch('{{ url_for("user.reorder_todos") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ todo_ids: todoIds })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            console.error('Failed to save order:', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+</script>
+{% endblock %}
